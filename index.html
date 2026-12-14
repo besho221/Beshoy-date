@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A Roman Afternoon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            romanCream: '#FDF7EE',
+            terracotta: '#C85A32',
+            terracottaDark: '#9E3E1D',
+            espresso: '#2B1E19',
+            espressoSoft: '#5C463D',
+            goldSun: '#F4B95F',
+            oliveLeaf: '#6A7F58',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: radial-gradient(circle at top, #FDE8CC 0%, #FDF7EE 48%, #F4E3D2 100%);
+      color: #2B1E19;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Walking & bobbing animations for the two SVG characters */
+    @keyframes bodyBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4.5px); }
+    }
+
+    @keyframes legSwingA {
+      0%, 100% { transform: rotate(18deg); }
+      50% { transform: rotate(-18deg); }
+    }
+
+    @keyframes legSwingB {
+      0%, 100% { transform: rotate(-18deg); }
+      50% { transform: rotate(18deg); }
+    }
+
+    @keyframes armSwingSoft {
+      0%, 100% { transform: rotate(-10deg); }
+      50% { transform: rotate(10deg); }
+    }
+
+    @keyframes swayBloom {
+      0%, 100% { transform: rotate(-2.5deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+
+    @keyframes slidePrintOut {
+      0% {
+        transform: translateY(62px) scale(0.92);
+        opacity: 0;
+      }
+      100% {
+        transform: translateY(0px) scale(1);
+        opacity: 1;
+      }
+    }
+
+    @keyframes floatHeartParticle {
+      0% {
+        transform: translate(-50%, -50%) translateY(0) scale(0.65) rotate(-8deg);
+        opacity: 0;
+      }
+      15% {
+        opacity: 1;
+      }
+      85% {
+        opacity: 0.9;
+      }
+      100% {
+        transform: translate(-50%, -50%) translateY(-140px) scale(1.25) rotate(10deg);
+        opacity: 0;
+      }
+    }
+
+    @keyframes cameraFlashAnim {
+      0% { opacity: 0; }
+      18% { opacity: 0.95; }
+      100% { opacity: 0; }
+    }
+
+    @keyframes gentlePulseBtn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .walking .char-bob {
+      animation: bodyBob 0.72s ease-in-out infinite;
+    }
+
+    .walking .leg-left {
+      transform-origin: 0px 0px;
+      animation: legSwingA 0.72s ease-in-out infinite;
+    }
+
+    .walking .leg-right {
+      transform-origin: 0px 0px;
+      animation: legSwingB 0.72s ease-in-out infinite;
+    }
+
+    .walking .arm-free {
+      transform-origin: 0px 0px;
+      animation: armSwingSoft 0.72s ease-in-out infinite;
+    }
+
+    .sway-plant {
+      transform-box: fill-box;
+      transform-origin: bottom center;
+      animation: swayBloom 3.2s ease-in-out infinite;
+    }
+
+    .print-slide-in {
+      animation: slidePrintOut 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .heart-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      font-size: 1.5rem;
+      animation: floatHeartParticle 1.45s ease-out forwards;
+    }
+
+    .flash-active {
+      animation: cameraFlashAnim 0.55s ease-out forwards;
+    }
+
+    .yes-btn-pulse {
+      animation: gentlePulseBtn 2.3s ease-in-out infinite;
+    }
+
+    .polaroid-card {
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .polaroid-card:hover {
+      transform: translateY(-6px) rotate(0deg) scale(1.02);
+      box-shadow: 0 18px 32px rgba(43, 30, 25, 0.18);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Full-screen Camera Flash Overlay -->
+  <div id="cameraFlash" class="pointer-events-none fixed inset-0 z-50 bg-white opacity-0"></div>
+
+  <!-- Floating Heart Particles Container -->
+  <div id="heartParticlesLayer" class="pointer-events-none fixed inset-0 z-50 overflow-hidden"></div>
+
+  <!-- 1. OPENING "YES OR YES" INVITATION OVERLAY -->
+  <div
+    id="yesOrYesOverlay"
+    class="fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-[#F9DEC0]/95 via-[#FDF7EE]/95 to-[#F3CEB6]/95 backdrop-blur-md transition-opacity duration-500"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="inviteHeading"
+  >
+    <div class="w-full max-w-lg rounded-3xl bg-white/95 border border-espresso/15 shadow-2xl p-6 sm:p-9 text-center">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-terracotta/10 text-terracotta text-xs font-semibold uppercase tracking-widest mb-3">
+        <span>🇮🇹</span>
+        <span>Roma • Golden Hour Date</span>
+      </div>
+
+      <h1 id="inviteHeading" class="font-serif text-3xl sm:text-5xl font-bold text-espresso leading-tight mb-3">
+        Will you accept a virtual Roman date with <span id="inviteHimName" class="text-terracotta">me</span>?
+      </h1>
+
+      <p class="text-sm sm:text-base text-espressoSoft leading-relaxed mb-6">
+        Hey <span id="inviteHerName" class="font-semibold text-espresso">my love</span> — let’s wander sunlit Rome hand in hand, gather fresh blooms, take studio photos together, and keep real printed memories.
+      </p>
+
+      <!-- Strictly ONLY two "Yes" buttons side-by-side -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4 mb-4">
+        <button
+          id="btnYesOne"
+          type="button"
+          class="yes-btn-pulse flex-1 px-6 py-3.5 rounded-2xl bg-terracotta hover:bg-terracottaDark text-white font-semibold text-base shadow-lg hover:shadow-xl transition cursor-pointer"
+        >
+          Yes!
+        </button>
+        <button
+          id="btnYesTwo"
+          type="button"
+          class="flex-1 px-6 py-3.5 rounded-2xl bg-espresso hover:bg-espressoSoft text-romanCream font-semibold text-base shadow-lg hover:shadow-xl transition cursor-pointer"
+        >
+          Of Course, Yes!
+        </button>
+      </div>
+
+      <p class="text-xs text-espressoSoft/80 italic">
+        Yes or Yes — there’s no “No” option on our Roman itinerary.
+      </p>
+    </div>
+  </div>
+
+  <!-- TOP HEADER & CONTROLS -->
+  <header class="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-2">
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-white/80 backdrop-blur-sm border border-espresso/10 rounded-2xl px-4 py-3 shadow-sm">
+      <div>
+        <div class="flex items-center gap-2 text-xs uppercase tracking-widest text-terracotta font-semibold">
+          <span>Roma, Italia</span>
+          <span>•</span>
+          <span id="sceneStepLabel">Scene 1 of 4</span>
+        </div>
+        <h2 id="mainCoupleTitle" class="font-serif text-2xl sm:text-3xl font-bold text-espresso leading-snug">
+          A Roman Afternoon
+        </h2>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="btnSoundToggle"
+          type="button"
+          class="px-3.5 py-2 rounded-xl border border-espresso/15 bg-white hover:bg-romanCream text-espresso text-xs sm:text-sm font-medium transition cursor-pointer"
+          aria-pressed="false"
+        >
+          🔊 Sound: On
+        </button>
+        <button
+          id="btnHeaderShareLink"
+          type="button"
+          class="px-3.5 py-2 rounded-xl bg-espresso hover:bg-espressoSoft text-romanCream text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer"
+        >
+          🔗 Share Link
+        </button>
+        <button
+          id="btnOpenPersonalize"
+          type="button"
+          class="px-3.5 py-2 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer"
+        >
+          ✨ Our Photos &amp; Names
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN STORY STAGE -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-4">
+    <!-- Scene Title Banner & Progress Dots -->
+    <div class="flex flex-wrap items-center justify-between gap-3 px-1">
+      <div>
+        <h3 id="sceneTitle" class="font-serif text-xl sm:text-2xl font-bold text-espresso">
+          Walking Through Rome Holding Hands
+        </h3>
+        <p id="sceneSubtitle" class="text-xs sm:text-sm text-espressoSoft">
+          Golden hour light spills across ancient Roman stones as we stroll side by side.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2" id="sceneDots" aria-label="Scene progress">
+        <button type="button" data-scene-jump="0" class="scene-dot h-2.5 w-7 rounded-full bg-terracotta transition-all cursor-pointer" aria-label="Go to Scene 1"></button>
+        <button type="button" data-scene-jump="1" class="scene-dot h-2.5 w-2.5 rounded-full bg-espresso/20 transition-all cursor-pointer" aria-label="Go to Scene 2"></button>
+        <button type="button" data-scene-jump="2" class="scene-dot h-2.5 w-2.5 rounded-full bg-espresso/20 transition-all cursor-pointer" aria-label="Go to Scene 3"></button>
+        <button type="button" data-scene-jump="3" class="scene-dot h-2.5 w-2.5 rounded-full bg-espresso/20 transition-all cursor-pointer" aria-label="Go to Scene 4"></button>
+      </div>
+    </div>
+
+    <!-- Responsive 16:9 / 4:3 Stage Container -->
+    <section
+      id="storyStage"
+      class="relative w-full aspect-[4/3] sm:aspect-[16/9] max-h-[64vh] rounded-3xl overflow-hidden border border-espresso/15 shadow-xl bg-[#FBE2C4]"
+    >
+      <!-- SVG Roman Scenery & Two Animated Characters -->
+      <svg
+        id="romanStageSvg"
+        viewBox="0 0 1200 675"
+        preserveAspectRatio="xMidYMid slice"
+        class="w-full h-full block select-none"
+        role="img"
+        aria-label="Animated scene of two characters in Rome"
+      >
+        <defs>
+          <!-- Warm Roman Sunset Sky Gradient -->
+          <linearGradient id="romanSkyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#6B7BA4" />
+            <stop offset="42%" stop-color="#E79E6F" />
+            <stop offset="78%" stop-color="#F9C982" />
+            <stop offset="100%" stop-color="#FDE3B3" />
+          </linearGradient>
+
+          <!-- Flower Shop Interior Gradient -->
+          <linearGradient id="shopWallGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FBF0DF" />
+            <stop offset="100%" stop-color="#F0D6B5" />
+          </linearGradient>
+
+          <!-- Camera Studio Backdrop Gradient -->
+          <linearGradient id="studioWallGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#3A2A25" />
+            <stop offset="55%" stop-color="#563C33" />
+            <stop offset="100%" stop-color="#2A1D19" />
+          </linearGradient>
+
+          <!-- Keepsake Lounge Wall Gradient -->
+          <linearGradient id="keepsakeWallGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FCE9D2" />
+            <stop offset="100%" stop-color="#F3D4B3" />
+          </linearGradient>
+
+          <!-- Sun Glow -->
+          <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#FFF5D6" stop-opacity="0.95" />
+            <stop offset="55%" stop-color="#F7BA62" stop-opacity="0.35" />
+            <stop offset="100%" stop-color="#F7BA62" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <!-- ==================== SCENE 1 LAYER: ROME WALK ==================== -->
+        <g id="layerScene1">
+          <rect x="0" y="0" width="1200" height="675" fill="url(#romanSkyGrad)" />
+          <circle cx="880" cy="215" r="185" fill="url(#sunGlow)" />
+          <circle cx="880" cy="215" r="54" fill="#FFF4CF" opacity="0.9" />
+
+          <!-- Distant Roman Hills & Umbrella Pines -->
+          <path d="M0 420 Q280 365 580 410 T1200 390 L1200 500 L0 500 Z" fill="#C98A63" opacity="0.55" />
+          <!-- Umbrella pine silhouettes -->
+          <g fill="#7C6A58" opacity="0.65">
+            <rect x="155" y="365" width="7" height="45" />
+            <ellipse cx="158" cy="360" rx="34" ry="12" />
+            <rect x="1030" y="350" width="8" height="50" />
+            <ellipse cx="1034" cy="345" rx="38" ry="13" />
+          </g>
+
+          <!-- Roman Archway & Columns Silhouette on Left -->
+          <g fill="#B66B47" opacity="0.72">
+            <rect x="70" y="180" width="230" height="315" rx="6" />
+            <path d="M115 495 L115 310 A70 70 0 0 1 255 310 L255 495 Z" fill="#EBB47B" />
+            <rect x="55" y="165" width="260" height="22" rx="4" />
+            <!-- Classical pillars on right -->
+            <rect x="930" y="220" width="26" height="275" />
+            <rect x="922" y="210" width="42" height="12" />
+            <rect x="1025" y="220" width="26" height="275" />
+            <rect x="1017" y="210" width="42" height="12" />
+            <rect x="915" y="196" width="146" height="14" />
+          </g>
+
+          <!-- Warm Ochre Roman Building Facade -->
+          <g>
+            <rect x="340" y="235" width="250" height="260" fill="#E69A64" opacity="0.82" />
+            <rect x="332" y="225" width="266" height="14" fill="#C97344" />
+            <!-- Shutters & Windows -->
+            <rect x="380" y="275" width="48" height="78" rx="4" fill="#FDF2DF" />
+            <rect x="366" y="275" width="12" height="78" fill="#6F8C68" />
+            <rect x="430" y="275" width="12" height="78" fill="#6F8C68" />
+
+            <rect x="502" y="275" width="48" height="78" rx="4" fill="#FDF2DF" />
+            <rect x="488" y="275" width="12" height="78" fill="#6F8C68" />
+            <rect x="552" y="275" width="12" height="78" fill="#6F8C68" />
+          </g>
+
+          <!-- Cobblestone Street -->
+          <polygon points="0,492 1200,492 1200,675 0,675" fill="#D49A72" />
+          <polygon points="0,492 1200,492 1200,518 0,518" fill="#B87A54" />
+          <!-- Cobblestone pattern lines -->
+          <g stroke="#9D623F" stroke-width="2" opacity="0.45">
+            <line x1="60" y1="538" x2="180" y2="538" />
+            <line x1="250" y1="538" x2="390" y2="538" />
+            <line x1="470" y1="538" x2="620" y2="538" />
+            <line x1="710" y1="538" x2="880" y2="538" />
+            <line x1="950" y1="538" x2="1120" y2="538" />
+
+            <line x1="120" y1="578" x2="290" y2="578" />
+            <line x1="360" y1="578" x2="540" y2="578" />
+            <line x1="630" y1="578" x2="810" y2="578" />
+            <line x1="890" y1="578" x2="1070" y2="578" />
+
+            <line x1="40" y1="622" x2="210" y2="622" />
+            <line x1="300" y1="622" x2="490" y2="622" />
+            <line x1="580" y1="622" x2="770" y2="622" />
+            <line x1="850" y1="622" x2="1150" y2="622" />
+          </g>
+        </g>
+
+        <!-- ==================== SCENE 2 LAYER: FLOWER SHOP ==================== -->
+        <g id="layerScene2" class="hidden">
+          <rect x="0" y="0" width="1200" height="675" fill="url(#shopWallGrad)" />
+          <!-- Awning strip -->
+          <rect x="0" y="0" width="1200" height="72" fill="#C85A32" />
+          <rect x="90" y="0" width="90" height="72" fill="#FDF7EE" opacity="0.88" />
+          <rect x="270" y="0" width="90" height="72" fill="#FDF7EE" opacity="0.88" />
+          <rect x="450" y="0" width="90" height="72" fill="#FDF7EE" opacity="0.88" />
+          <rect x="630" y="0" width="90" height="72" fill="#FDF7EE" opacity="0.88" />
+          <rect x="810" y="0" width="90" height="72" fill="#FDF7EE" opacity="0.88" />
+          <rect x="990" y="0" width="90" height="72" fill="#FDF7EE" opacity="0.88" />
+
+          <!-- Shop Sign -->
+          <rect x="415" y="92" width="370" height="58" rx="14" fill="#FFFDF9" stroke="#C85A32" stroke-width="3" />
+          <text x="600" y="128" text-anchor="middle" fill="#2B1E19" font-size="24" font-weight="700" font-family="Georgia, serif">
+            Fiori di Roma
+          </text>
+
+          <!-- Wooden Flower Shelves & Swaying Potted Plants -->
+          <rect x="70" y="250" width="280" height="14" rx="4" fill="#9E6240" />
+          <rect x="850" y="250" width="280" height="14" rx="4" fill="#9E6240" />
+
+          <!-- Left Swaying Potted Flowers -->
+          <g class="sway-plant">
+            <polygon points="115,250 155,250 148,215 122,215" fill="#C85A32" />
+            <path d="M135 215 Q125 180 112 170 M135 215 Q135 175 135 162 M135 215 Q148 180 158 170" stroke="#5D7A4C" stroke-width="4" fill="none" />
+            <circle cx="112" cy="168" r="11" fill="#E04F5F" />
+            <circle cx="135" cy="160" r="12" fill="#F4B95F" />
+            <circle cx="158" cy="168" r="11" fill="#E04F5F" />
+          </g>
+
+          <g class="sway-plant" style="animation-delay: 0.9s;">
+            <polygon points="245,250 285,250 278,215 252,215" fill="#C85A32" />
+            <path d="M265 215 Q255 180 245 168 M265 215 Q268 175 270 160 M265 215 Q278 182 288 170" stroke="#5D7A4C" stroke-width="4" fill="none" />
+            <circle cx="245" cy="166" r="10" fill="#F28482" />
+            <circle cx="270" cy="158" r="12" fill="#E04F5F" />
+            <circle cx="288" cy="168" r="10" fill="#F4B95F" />
+          </g>
+
+          <!-- Right Swaying Potted Flowers -->
+          <g class="sway-plant" style="animation-delay: 0.4s;">
+            <polygon points="900,250 940,250 933,215 907,215" fill="#C85A32" />
+            <path d="M920 215 Q908 178 898 166 M920 215 Q920 174 920 158 M920 215 Q933 178 943 166" stroke="#5D7A4C" stroke-width="4" fill="none" />
+            <circle cx="898" cy="164" r="11" fill="#F4B95F" />
+            <circle cx="920" cy="156" r="13" fill="#E04F5F" />
+            <circle cx="943" cy="164" r="11" fill="#F28482" />
+          </g>
+
+          <g class="sway-plant" style="animation-delay: 1.4s;">
+            <polygon points="1040,250 1080,250 1073,215 1047,215" fill="#C85A32" />
+            <path d="M1060 215 Q1048 180 1038 168 M1060 215 Q1060 175 1060 160 M1060 215 Q1074 180 1084 168" stroke="#5D7A4C" stroke-width="4" fill="none" />
+            <circle cx="1038" cy="166" r="10" fill="#E04F5F" />
+            <circle cx="1060" cy="158" r="12" fill="#F4B95F" />
+            <circle cx="1084" cy="166" r="10" fill="#E04F5F" />
+          </g>
+
+          <!-- Shop Floor & Wooden Counter -->
+          <rect x="0" y="510" width="1200" height="165" fill="#DFB589" />
+          <rect x="80" y="455" width="320" height="75" rx="8" fill="#8C5332" />
+          <rect x="70" y="445" width="340" height="14" rx="5" fill="#A96842" />
+
+          <!-- Bouquet Display Bucket on Counter -->
+          <polygon points="210,445 270,445 260,392 220,392" fill="#D98A6C" />
+          <ellipse cx="240" cy="392" rx="20" ry="5" fill="#9E5238" />
+          <circle cx="225" cy="372" r="13" fill="#E04F5F" />
+          <circle cx="245" cy="364" r="14" fill="#F4B95F" />
+          <circle cx="258" cy="376" r="12" fill="#F28482" />
+          <ellipse cx="212" cy="382" rx="12" ry="6" transform="rotate(-25 212 382)" fill="#6A7F58" />
+        </g>
+
+        <!-- ==================== SCENE 3 LAYER: CAMERA STUDIO ==================== -->
+        <g id="layerScene3" class="hidden">
+          <rect x="0" y="0" width="1200" height="675" fill="url(#studioWallGrad)" />
+          <!-- Warm Studio Spotlight -->
+          <circle cx="600" cy="260" r="270" fill="url(#sunGlow)" opacity="0.7" />
+
+          <!-- Studio Backdrop Curtain -->
+          <path d="M230 80 L970 80 L970 520 L230 520 Z" fill="#4A322B" stroke="#C99E67" stroke-width="3" opacity="0.85" />
+          <text x="600" y="135" text-anchor="middle" fill="#F7D59C" font-size="22" font-style="italic" font-family="Georgia, serif">
+            Studio Fotografico • Dì “Amore”
+          </text>
+
+          <!-- Studio Floor -->
+          <rect x="0" y="515" width="1200" height="160" fill="#231714" />
+
+          <!-- Vintage Tripod & Camera on Right -->
+          <g id="studioCameraRig">
+            <line x1="985" y1="365" x2="925" y2="565" stroke="#B68B5A" stroke-width="7" stroke-linecap="round" />
+            <line x1="985" y1="365" x2="985" y2="575" stroke="#9B7245" stroke-width="7" stroke-linecap="round" />
+            <line x1="985" y1="365" x2="1045" y2="565" stroke="#B68B5A" stroke-width="7" stroke-linecap="round" />
+            <!-- Camera Box -->
+            <rect x="928" y="280" width="115" height="86" rx="10" fill="#C85A32" stroke="#F4B95F" stroke-width="3" />
+            <circle cx="968" cy="323" r="26" fill="#2B1E19" stroke="#E5C089" stroke-width="4" />
+            <circle cx="968" cy="323" r="14" fill="#4E799E" />
+            <circle cx="962" cy="317" r="5" fill="#FFFFFF" opacity="0.85" />
+            <!-- Top flash bulb -->
+            <rect x="1002" y="252" width="26" height="28" rx="6" fill="#FDE6B8" />
+          </g>
+        </g>
+
+        <!-- ==================== SCENE 4 LAYER: REAL PHOTO KEEPSAKES ==================== -->
+        <g id="layerScene4" class="hidden">
+          <rect x="0" y="0" width="1200" height="675" fill="url(#keepsakeWallGrad)" />
+          <circle cx="240" cy="180" r="170" fill="url(#sunGlow)" opacity="0.65" />
+
+          <!-- Roman Balcony Arch View -->
+          <path d="M840 520 L840 210 A120 120 0 0 1 1080 210 L1080 520 Z" fill="#F8CFA0" stroke="#C85A32" stroke-width="5" />
+          <line x1="840" y1="430" x2="1080" y2="430" stroke="#9E3E1D" stroke-width="4" />
+
+          <!-- Warm Table / Floor -->
+          <rect x="0" y="515" width="1200" height="160" fill="#DFB284" />
+        </g>
+
+        <!-- ==================== TWO ANIMATED CHARACTERS ==================== -->
+        <!-- Boyfriend (left) & Girlfriend (right) holding hands -->
+        <g id="charactersGroup" class="walking">
+          <!-- Ground Shadows -->
+          <ellipse id="shadowBoy" cx="545" cy="542" rx="42" ry="11" fill="#2B1E19" opacity="0.22" />
+          <ellipse id="shadowGirl" cx="655" cy="542" rx="40" ry="11" fill="#2B1E19" opacity="0.22" />
+
+          <!-- BOYFRIEND CHARACTER -->
+          <g id="charBoy" transform="translate(545, 345)">
+            <g class="char-bob">
+              <!-- Legs -->
+              <g transform="translate(-12, 102)">
+                <g class="leg-left">
+                  <rect x="-7" y="0" width="14" height="76" rx="7" fill="#3B5278" />
+                  <rect x="-9" y="70" width="22" height="12" rx="6" fill="#2B1E19" />
+                </g>
+              </g>
+              <g transform="translate(12, 102)">
+                <g class="leg-right">
+                  <rect x="-7" y="0" width="14" height="76" rx="7" fill="#324666" />
+                  <rect x="-9" y="70" width="22" height="12" rx="6" fill="#2B1E19" />
+                </g>
+              </g>
+
+              <!-- Torso / Linen Shirt & Jacket -->
+              <rect x="-26" y="18" width="52" height="90" rx="18" fill="#FDFBF7" stroke="#D8C7B8" stroke-width="2" />
+              <path d="M-26 26 L-12 26 L-8 108 L-26 108 Z" fill="#9E5A3C" />
+              <path d="M26 26 L12 26 L8 108 L26 108 Z" fill="#9E5A3C" />
+
+              <!-- Free Left Arm -->
+              <g transform="translate(-26, 32)">
+                <g class="arm-free">
+                  <rect x="-12" y="0" width="13" height="58" rx="6.5" fill="#9E5A3C" />
+                  <circle cx="-5.5" cy="61" r="7" fill="#E8B490" />
+                </g>
+              </g>
+
+              <!-- Right Arm Reaching to Hold Girlfriend's Hand -->
+              <path id="boyRightArm" d="M24 34 Q54 52 78 66" stroke="#9E5A3C" stroke-width="13" stroke-linecap="round" fill="none" />
+              <circle id="boyHand" cx="80" cy="67" r="7.5" fill="#E8B490" />
+
+              <!-- Head & Hair -->
+              <circle cx="0" cy="-16" r="27" fill="#E8B490" />
+              <path d="M-27 -20 Q-25 -48 2 -47 Q28 -46 27 -18 Q18 -32 0 -31 Q-18 -31 -27 -20 Z" fill="#2B1E19" />
+              <!-- Friendly eyes & smile -->
+              <circle cx="-8" cy="-15" r="2.7" fill="#2B1E19" />
+              <circle cx="11" cy="-15" r="2.7" fill="#2B1E19" />
+              <path d="M-4 -4 Q2 3 9 -4" stroke="#2B1E19" stroke-width="2.3" stroke-linecap="round" fill="none" />
+            </g>
+          </g>
+
+          <!-- GIRLFRIEND CHARACTER -->
+          <g id="charGirl" transform="translate(655, 353)">
+            <g class="char-bob" style="animation-delay: 0.12s;">
+              <!-- Legs -->
+              <g transform="translate(-10, 96)">
+                <g class="leg-right">
+                  <rect x="-6" y="0" width="12" height="72" rx="6" fill="#E8B490" />
+                  <rect x="-7" y="66" width="18" height="10" rx="5" fill="#9E3E1D" />
+                </g>
+              </g>
+              <g transform="translate(10, 96)">
+                <g class="leg-left">
+                  <rect x="-6" y="0" width="12" height="72" rx="6" fill="#E8B490" />
+                  <rect x="-7" y="66" width="18" height="10" rx="5" fill="#9E3E1D" />
+                </g>
+              </g>
+
+              <!-- Sundress / Skirt -->
+              <path d="M-22 18 L22 18 L36 104 L-36 104 Z" fill="#D96846" />
+              <path d="M-22 18 L22 18 L24 44 L-24 44 Z" fill="#E77B59" />
+
+              <!-- Left Arm Reaching to Hold Boyfriend's Hand -->
+              <path id="girlLeftArm" d="M-22 32 Q-52 48 -25 59" stroke="#E8B490" stroke-width="11" stroke-linecap="round" fill="none" />
+              <circle id="girlHand" cx="-25" cy="59" r="7" fill="#E8B490" />
+
+              <!-- Free Right Arm -->
+              <g transform="translate(22, 32)">
+                <g class="arm-free" style="animation-delay: 0.35s;">
+                  <rect x="-2" y="0" width="11" height="54" rx="5.5" fill="#E8B490" />
+                  <circle cx="3.5" cy="56" r="6.5" fill="#E8B490" />
+                </g>
+              </g>
+
+              <!-- Dynamic Bouquet Held in Scene 2 -->
+              <g id="characterBouquet" class="hidden" transform="translate(-16, 46)">
+                <polygon points="-14,16 14,16 22,-8 -22,-8" fill="#F5E5CE" stroke="#C9A87C" stroke-width="2" />
+                <g id="bouquetRoses">
+                  <circle cx="-8" cy="-14" r="9" fill="#E04F5F" />
+                  <circle cx="7" cy="-15" r="9" fill="#D93848" />
+                </g>
+                <g id="bouquetSunflowers">
+                  <circle cx="0" cy="-24" r="10" fill="#F4B95F" />
+                  <circle cx="0" cy="-24" r="4.5" fill="#4A2C18" />
+                </g>
+                <g id="bouquetEucalyptus">
+                  <ellipse cx="-16" cy="-10" rx="8" ry="4.5" transform="rotate(-30 -16 -10)" fill="#6A7F58" />
+                  <ellipse cx="16" cy="-10" rx="8" ry="4.5" transform="rotate(30 16 -10)" fill="#6A7F58" />
+                </g>
+              </g>
+
+              <!-- Long Hair Back -->
+              <path d="M-25 -16 Q-32 22 -24 52 L24 52 Q32 22 25 -16 Z" fill="#3B231A" />
+
+              <!-- Head -->
+              <circle cx="0" cy="-16" r="25" fill="#E8B490" />
+              <!-- Hair Crown & Bangs -->
+              <path d="M-25 -18 Q-23 -45 2 -44 Q26 -43 25 -16 Q14 -28 -2 -26 Q-15 -25 -25 -18 Z" fill="#3B231A" />
+              <!-- Eyes & Smile -->
+              <circle cx="-9" cy="-15" r="2.6" fill="#2B1E19" />
+              <circle cx="9" cy="-15" r="2.6" fill="#2B1E19" />
+              <path d="M-4 -4 Q0 2 5 -4" stroke="#9E3E1D" stroke-width="2.2" stroke-linecap="round" fill="none" />
+              <!-- Soft blush -->
+              <circle cx="-13" cy="-8" r="4" fill="#E87A64" opacity="0.35" />
+              <circle cx="13" cy="-8" r="4" fill="#E87A64" opacity="0.35" />
+            </g>
+          </g>
+
+          <!-- Little Floating Heart Between Holding Hands -->
+          <text id="holdingHeartIcon" x="600" y="405" text-anchor="middle" font-size="24" fill="#E04F5F">♥</text>
+        </g>
+      </svg>
+
+      <!-- ==================== SCENE 2 INTERACTIVE OVERLAY: BOUQUET BUILDER ==================== -->
+      <div
+        id="scene2ControlsOverlay"
+        class="hidden absolute bottom-3 left-3 right-3 sm:left-auto sm:right-4 sm:bottom-4 bg-white/92 backdrop-blur-md border border-espresso/15 rounded-2xl p-3 shadow-lg max-w-md"
+      >
+        <div class="text-xs font-bold uppercase tracking-wider text-terracotta mb-2">
+          Build Her Roman Bouquet (Click to Toggle)
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            data-flower-toggle="roses"
+            class="flower-toggle-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer bg-terracotta text-white border-terracotta"
+          >
+            🌹 Roses: On
+          </button>
+          <button
+            type="button"
+            data-flower-toggle="sunflowers"
+            class="flower-toggle-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer bg-terracotta text-white border-terracotta"
+          >
+            🌻 Sunflowers: On
+          </button>
+          <button
+            type="button"
+            data-flower-toggle="eucalyptus"
+            class="flower-toggle-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer bg-terracotta text-white border-terracotta"
+          >
+            🌿 Eucalyptus: On
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== SCENE 3 INTERACTIVE OVERLAY: CAMERA STUDIO ==================== -->
+      <div
+        id="scene3ControlsOverlay"
+        class="hidden absolute bottom-3 left-3 right-3 sm:left-4 sm:right-4 bg-espresso/85 backdrop-blur-md text-romanCream border border-white/15 rounded-2xl p-3 shadow-xl flex flex-wrap items-center justify-between gap-3"
+      >
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btnTogglePose"
+            type="button"
+            class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold transition cursor-pointer"
+          >
+            💃 Pose: Close Together
+          </button>
+          <button
+            id="btnTakeStudioPhoto"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-goldSun hover:bg-[#e5a849] text-espresso text-xs sm:text-sm font-bold shadow transition cursor-pointer"
+          >
+            📸 Take Photo
+          </button>
+        </div>
+
+        <!-- Slid-out Instant Polaroid Preview -->
+        <div id="studioInstantPrint" class="hidden print-slide-in flex items-center gap-2.5 bg-white text-espresso p-1.5 pr-3 rounded-xl shadow-lg">
+          <img
+            id="studioPrintImg"
+            src=""
+            alt="Freshly taken Roman studio print"
+            class="w-11 h-11 object-cover rounded-lg border border-espresso/15"
+          />
+          <div class="text-xs leading-tight">
+            <div class="font-bold text-terracotta">Fresh Print Ready!</div>
+            <div id="studioPrintCaption" class="text-espressoSoft max-w-[170px] truncate">Amore in Roma</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 4 INTERACTIVE SECTION: HOLDING OUR REAL PHOTO PRINTS ("HARD COPIES") -->
+    <section
+      id="scene4KeepsakeSection"
+      class="hidden bg-white/85 backdrop-blur-sm border border-espresso/15 rounded-3xl p-4 sm:p-6 shadow-md"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h4 class="font-serif text-2xl font-bold text-espresso">
+            Our Printed Keepsakes (“Hard Copies”)
+          </h4>
+          <p id="keepsakeRomanticNote" class="text-xs sm:text-sm text-espressoSoft italic">
+            “Every street corner in Rome felt brighter holding your hand.”
+          </p>
+        </div>
+        <button
+          id="btnQuickUploadFromScene4"
+          type="button"
+          class="px-3.5 py-2 rounded-xl bg-terracotta/10 hover:bg-terracotta/20 text-terracotta text-xs sm:text-sm font-semibold transition cursor-pointer"
+        >
+          + Add Real Photos
+        </button>
+      </div>
+
+      <div id="polaroidGalleryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5"></div>
+    </section>
+
+    <!-- BOTTOM STORY NAVIGATION BAR -->
+    <footer class="w-full pb-4 pt-1">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white/85 backdrop-blur-sm border border-espresso/10 rounded-2xl px-4 py-3 shadow-sm">
+        <button
+          id="btnPrevScene"
+          type="button"
+          class="px-4 py-2 rounded-xl border border-espresso/15 bg-white hover:bg-romanCream text-espresso text-xs sm:text-sm font-semibold transition cursor-pointer disabled:opacity-40"
+        >
+          ← Previous
+        </button>
+
+        <button
+          id="btnPlayPause"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-espresso hover:bg-espressoSoft text-romanCream text-xs sm:text-sm font-semibold transition cursor-pointer"
+        >
+          ⏸ Pause Story
+        </button>
+
+        <button
+          id="btnNextScene"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs sm:text-sm font-semibold transition cursor-pointer"
+        >
+          Next →
+        </button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- PERSONALIZE & REAL PHOTO UPLOAD MODAL -->
+  <div
+    id="personalizeModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-espresso/60 backdrop-blur-sm overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="personalizeModalTitle"
+  >
+    <div class="w-full max-w-2xl rounded-3xl bg-romanCream border border-espresso/15 shadow-2xl p-5 sm:p-7 my-auto max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <h3 id="personalizeModalTitle" class="font-serif text-2xl sm:text-3xl font-bold text-espresso">
+          Personalize Our Roman Date
+        </h3>
+        <button
+          id="btnClosePersonalize"
+          type="button"
+          class="w-9 h-9 rounded-full bg-white border border-espresso/15 text-espresso font-bold hover:bg-espresso/5 cursor-pointer"
+          aria-label="Close modal"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+        <div>
+          <label for="inputHimName" class="block text-xs font-bold uppercase tracking-wider text-espressoSoft mb-1">
+            His Name
+          </label>
+          <input
+            id="inputHimName"
+            type="text"
+            maxlength="40"
+            placeholder="e.g. Marco"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-espresso/20 text-sm text-espresso focus:outline-none focus:border-terracotta"
+          />
+        </div>
+
+        <div>
+          <label for="inputHerName" class="block text-xs font-bold uppercase tracking-wider text-espressoSoft mb-1">
+            Her Name
+          </label>
+          <input
+            id="inputHerName"
+            type="text"
+            maxlength="40"
+            placeholder="e.g. Sofia"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-espresso/20 text-sm text-espresso focus:outline-none focus:border-terracotta"
+          />
+        </div>
+      </div>
+
+      <div class="mb-5">
+        <label for="inputRomanticNote" class="block text-xs font-bold uppercase tracking-wider text-espressoSoft mb-1">
+          Custom Romantic Note
+        </label>
+        <textarea
+          id="inputRomanticNote"
+          rows="2"
+          maxlength="220"
+          placeholder="Write your sweet note for our printed Roman memories..."
+          class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-espresso/20 text-sm text-espresso focus:outline-none focus:border-terracotta"
+        ></textarea>
+      </div>
+
+      <!-- Real Photo Uploader -->
+      <div class="mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-espressoSoft">
+            Upload Real Photos for Printed Keepsakes (up to 4)
+          </span>
+          <label class="px-3 py-1.5 rounded-xl bg-white border border-espresso/20 hover:bg-terracotta/10 text-xs font-semibold text-espresso cursor-pointer transition">
+            📁 Choose Photos
+      <!-- Shareable Link Generator (Names & Note safely encoded in URL hash without large images) -->
+      <div id="shareLinkSection" class="bg-white/95 border border-espresso/15 rounded-2xl p-3.5 sm:p-4 mb-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-terracotta">
+            🔗 Shareable Link for Her
+          </span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="btnWebShare"
+              type="button"
+              class="hidden px-3 py-1.5 rounded-lg bg-terracotta/15 hover:bg-terracotta/25 text-terracotta text-xs font-semibold transition cursor-pointer"
+            >
+              📤 Share via Device
+            </button>
+            <button
+              id="btnCopyShareUrl"
+              type="button"
+              class="px-3.5 py-1.5 rounded-lg bg-espresso hover:bg-espressoSoft text-romanCream text-xs font-semibold transition cursor-pointer"
+            >
+              Copy Link
+            </button>
+          </div>
+        </div>
+        <input
+          id="shareUrlOutput"
+          type="text"
+          readonly
+          aria-label="Shareable URL"
+          class="w-full px-3 py-2 rounded-lg bg-romanCream border border-espresso/15 text-xs text-espresso font-mono"
+        />
+        <p id="copyStatusText" class="text-xs text-oliveLeaf font-semibold mt-1.5 min-h-[1rem]"></p>
+        <p class="text-[11px] leading-relaxed text-espressoSoft mt-1.5 bg-romanCream/80 rounded-xl p-2.5 border border-espresso/10">
+          <strong>Tip for sending to her phone:</strong> Your names and note are saved right in the link’s <code>#to=...&amp;from=...&amp;note=...</code> hash (uploaded photos stay in your browser session). If you are viewing this inside a preview frame or opening a local <code>file://</code> link, host this HTML file on a free static host like <strong>GitHub Pages, Netlify, or Vercel</strong>—or send her the <code>.html</code> file directly—so she can open it smoothly on her phone.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2.5">
+        <button
+          id="btnResetPersonalize"
+          type="button"
+          class="px-4 py-2 rounded-xl border border-espresso/20 bg-white hover:bg-espresso/5 text-xs sm:text-sm font-semibold text-espresso cursor-pointer"
+        >
+          Reset Defaults
+        </button>
+        <button
+          id="btnSavePersonalize"
+          type="button"
+          class="px-5 py-2 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs sm:text-sm font-bold shadow cursor-pointer"
+        >
+          Save &amp; Apply
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LARGER KEEPSAKE PHOTO PREVIEW MODAL -->
+  <div
+    id="photoPreviewModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-espresso/75 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="previewPhotoTitle"
+  >
+    <div class="w-full max-w-md bg-white rounded-3xl p-4 sm:p-6 shadow-2xl border border-espresso/15 text-center">
+      <div class="flex justify-end mb-1">
+        <button
+          id="btnClosePhotoPreview"
+          type="button"
+          class="w-8 h-8 rounded-full bg-romanCream hover:bg-espresso/10 text-espresso font-bold cursor-pointer"
+          aria-label="Close photo preview"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="bg-[#FFFDF9] border border-espresso/10 rounded-2xl p-3 shadow-inner mb-3">
+        <img
+          id="previewPhotoImg"
+          src=""
+          alt="Selected Roman photo keepsake"
+          class="w-full aspect-[4/3] object-cover rounded-xl mb-3"
+        />
+        <h4 id="previewPhotoTitle" class="font-serif text-xl font-bold text-espresso mb-1"></h4>
+        <p id="previewPhotoCaption" class="text-xs sm:text-sm text-espressoSoft italic"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Built-in clean inline SVG data-URI fallback keepsake images (zero external image URLs)
+      function makeSvgDataUrl(bgHex, accentHex, titleText, subText) {
+        const safeTitle = String(titleText).replace(/[<>&"]/g, '');
+        const safeSub = String(subText).replace(/[<>&"]/g, '');
+        const svg = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450">
+            <defs>
+              <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="${bgHex}"/>
+                <stop offset="100%" stop-color="${accentHex}"/>
+              </linearGradient>
+            </defs>
+            <rect width="600" height="450" fill="url(#g)"/>
+            <circle cx="470" cy="115" r="58" fill="#FFF6D6" opacity="0.7"/>
+            <path d="M90 450 L90 220 A95 95 0 0 1 280 220 L280 450 Z" fill="#FFFDF9" opacity="0.25"/>
+            <text x="300" y="210" text-anchor="middle" fill="#2B1E19" font-size="36" font-family="Georgia, serif" font-weight="bold">${safeTitle}</text>
+            <text x="300" y="255" text-anchor="middle" fill="#2B1E19" font-size="20" font-family="sans-serif" opacity="0.85">${safeSub}</text>
+          </svg>
+        `.trim();
+        return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+      }
+
+      const DEFAULT_PHOTOS = [
+        {
+          id: 0,
+          title: 'Hand in Hand in Roma',
+          caption: 'Golden hour shadows along the cobblestones',
+          src: makeSvgDataUrl('#F8C78D', '#C85A32', 'Roma Sunset', 'Walking Hand in Hand'),
+          isCustom: false,
+        },
+        {
+          id: 1,
+          title: 'Fiori di Roma',
+          caption: 'Fresh blooms picked just for our afternoon',
+          src: makeSvgDataUrl('#F6B8A8', '#E04F5F', 'Fiori di Roma', 'Fresh Roman Bouquet'),
+          isCustom: false,
+        },
+        {
+          id: 2,
+          title: 'Say “Amore”',
+          caption: 'Instant studio snapshot with a flash of joy',
+          src: makeSvgDataUrl('#F5D79E', '#9E5A3C', 'Say Amore', 'Camera Studio Print'),
+          isCustom: false,
+        },
+        {
+          id: 3,
+          title: 'Hard Copy Keepsake',
+          caption: 'A real physical memory to hold forever',
+          src: makeSvgDataUrl('#E6C29F', '#6A7F58', 'Hard Copy', 'Our Real Photo Memory'),
+          isCustom: false,
+        },
+      ];
+
+      const SCENES = [
+        {
+          title: 'Walking Through Rome Holding Hands',
+          subtitle: 'Golden hour light spills across ancient Roman stones as we stroll side by side.',
+        },
+        {
+          title: 'Picking Flowers in the Roman Shop',
+          subtitle: 'Click the flowers below to customize her bouquet of roses, sunflowers, and eucalyptus.',
+        },
+        {
+          title: 'Say “Amore” in the Camera Studio',
+          subtitle: 'Switch poses or press Take Photo for a studio flash and instant printed strip.',
+        },
+        {
+          title: 'Holding Our Real Photo Prints',
+          subtitle: 'Tap any printed keepsake below to view our memories up close.',
+        },
+      ];
+
+      // Application State
+      const appState = {
+        accepted: false,
+        currentScene: 0,
+        isPlaying: true,
+        soundEnabled: true,
+        himName: 'Me',
+        herName: 'My Love',
+        romanticNote: 'Every street corner in Rome felt brighter holding your hand.',
+        flowers: {
+          roses: true,
+          sunflowers: true,
+          eucalyptus: true,
+        },
+        studioPoseAlt: false,
+        latestStudioShot: null,
+        photos: DEFAULT_PHOTOS.map((p) => ({ ...p })),
+      };
+
+      // Gentle Web Audio Synthesizer (safely wrapped in try/catch)
+      const audioFx = {
+        ctx: null,
+        ensureCtx() {
+          if (!appState.soundEnabled) return null;
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+            return this.ctx;
+          } catch (err) {
+            return null;
+          }
+        },
+        playChime() {
+          try {
+            const ctx = this.ensureCtx();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((freq, idx) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+              gain.gain.setValueAtTime(0.001, now + idx * 0.08);
+              gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.08 + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.45);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now + idx * 0.08);
+              osc.stop(now + idx * 0.08 + 0.48);
+            });
+          } catch (err) {
+            // Ignore audio errors gracefully
+          }
+        },
+        playShutter() {
+          try {
+            const ctx = this.ensureCtx();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(920, now);
+            osc.frequency.exponentialRampToValueAtTime(160, now + 0.07);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.09);
+          } catch (err) {
+            // Ignore audio errors gracefully
+          }
+        },
+        playPop() {
+          try {
+            const ctx = this.ensureCtx();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.exponentialRampToValueAtTime(620, now + 0.06);
+            gain.gain.setValueAtTime(0.07, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.08);
+          } catch (err) {
+            // Ignore audio errors gracefully
+          }
+        },
+      };
+
+      // Cache DOM elements safely
+      const dom = {};
+      function cacheDom() {
+        const ids = [
+          'yesOrYesOverlay', 'inviteHimName', 'inviteHerName', 'btnYesOne', 'btnYesTwo',
+          'sceneStepLabel', 'mainCoupleTitle', 'sceneTitle', 'sceneSubtitle', 'sceneDots',
+          'btnSoundToggle', 'btnHeaderShareLink', 'btnOpenPersonalize', 'btnPrevScene', 'btnPlayPause', 'btnNextScene',
+          'layerScene1', 'layerScene2', 'layerScene3', 'layerScene4',
+          'charactersGroup', 'charBoy', 'charGirl', 'characterBouquet',
+          'bouquetRoses', 'bouquetSunflowers', 'bouquetEucalyptus', 'holdingHeartIcon',
+          'scene2ControlsOverlay', 'scene3ControlsOverlay', 'btnTogglePose', 'btnTakeStudioPhoto',
+          'studioInstantPrint', 'studioPrintImg', 'studioPrintCaption',
+          'scene4KeepsakeSection', 'keepsakeRomanticNote', 'btnQuickUploadFromScene4',
+          'polaroidGalleryGrid', 'cameraFlash', 'heartParticlesLayer',
+          'personalizeModal', 'shareLinkSection', 'btnClosePersonalize', 'inputHimName', 'inputHerName',
+          'inputRomanticNote', 'filePhotoUpload', 'modalPhotoSlots', 'shareUrlOutput',
+          'btnWebShare', 'btnCopyShareUrl', 'copyStatusText', 'btnResetPersonalize', 'btnSavePersonalize',
+          'photoPreviewModal', 'btnClosePhotoPreview', 'previewPhotoImg',
+          'previewPhotoTitle', 'previewPhotoCaption',
+        ];
+        ids.forEach((id) => {
+          dom[id] = document.getElementById(id);
+        });
+      }
+
+      // Sync current form inputs (if modal is open) into appState before generating share URLs
+      function syncInputsToState() {
+        const himVal = dom.inputHimName && dom.inputHimName.value ? dom.inputHimName.value.trim() : '';
+        const herVal = dom.inputHerName && dom.inputHerName.value ? dom.inputHerName.value.trim() : '';
+        const noteVal = dom.inputRomanticNote && dom.inputRomanticNote.value ? dom.inputRomanticNote.value.trim() : '';
+
+        if (himVal) appState.himName = himVal.slice(0, 40);
+        if (herVal) appState.herName = herVal.slice(0, 40);
+        if (noteVal) appState.romanticNote = noteVal.slice(0, 220);
+      }
+
+      // Parse optional URL hash/query parameters (supports #to=...&from=...&note=... and legacy #her=...&him=...&note=...)
+      function loadParamsFromUrl() {
+        try {
+          const url = new URL(window.location.href);
+          const hashStr = url.hash.startsWith('#') ? url.hash.slice(1) : '';
+          const hashParams = new URLSearchParams(hashStr);
+          const searchParams = url.searchParams;
+
+          const toHer = (
+            hashParams.get('to') ||
+            searchParams.get('to') ||
+            hashParams.get('her') ||
+            searchParams.get('her') ||
+            ''
+          ).trim();
+          const fromHim = (
+            hashParams.get('from') ||
+            searchParams.get('from') ||
+            hashParams.get('him') ||
+            searchParams.get('him') ||
+            ''
+          ).trim();
+          const note = (hashParams.get('note') || searchParams.get('note') || '').trim();
+
+          if (toHer) appState.herName = toHer.slice(0, 40);
+          if (fromHim) appState.himName = fromHim.slice(0, 40);
+          if (note) appState.romanticNote = note.slice(0, 220);
+        } catch (err) {
+          // Ignore malformed URLs
+        }
+      }
+
+      function buildShareUrl() {
+        try {
+          syncInputsToState();
+          const rawHref = window.location.href || '';
+          const cleanBase = rawHref.split('#')[0].split('?')[0];
+          const params = new URLSearchParams();
+          params.set('to', appState.herName);
+          params.set('from', appState.himName);
+          params.set('note', appState.romanticNote);
+          return cleanBase ? `${cleanBase}#${params.toString()}` : `#${params.toString()}`;
+        } catch (err) {
+          return window.location.href;
+        }
+      }
+
+      function refreshShareUrlBox() {
+        if (dom.shareUrlOutput) {
+          dom.shareUrlOutput.value = buildShareUrl();
+        }
+        if (dom.btnWebShare && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+          dom.btnWebShare.classList.remove('hidden');
+        }
+      }
+      function openPersonalizeModal(focusShare = false) {
+        if (!dom.personalizeModal) return;
+        dom.inputHimName.value = appState.himName;
+        dom.inputHerName.value = appState.herName;
+        dom.inputRomanticNote.value = appState.romanticNote;
+        dom.copyStatusText.textContent = '';
+        renderModalPhotoSlots();
+        dom.personalizeModal.classList.remove('hidden');
+        refreshShareUrlBox();
+
+        if (focusShare && dom.shareLinkSection) {
+          setTimeout(() => {
+            dom.shareLinkSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            if (dom.shareUrlOutput) dom.shareUrlOutput.select();
+          }, 80);
+        }
+      }
+
+      // Floating Heart Particles on "Yes" or Photo Capture
+      function spawnHeartBurst(centerX, centerY, count = 16) {
+        if (!dom.heartParticlesLayer) return;
+        const emojis = ['❤️', '💖', '🌹', '✨', '💕'];
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement('span');
+          el.className = 'heart-particle';
+          el.textContent = emojis[i % emojis.length];
+          const offsetX = (Math.random() - 0.5) * 260;
+          const offsetY = (Math.random() - 0.5) * 120;
+          el.style.left = `${centerX + offsetX}px`;
+          el.style.top = `${centerY + offsetY}px`;
+          el.style.animationDelay = `${(i * 0.04).toFixed(2)}s`;
+          dom.heartParticlesLayer.appendChild(el);
+          setTimeout(() => {
+            if (el.parentNode) el.parentNode.removeChild(el);
+          }, 1600);
+        }
+      }
+
+      function handleAcceptDate(btnElement) {
+        appState.accepted = true;
+        appState.currentScene = 0;
+        appState.isPlaying = true;
+        audioFx.playChime();
+
+        const rect = btnElement ? btnElement.getBoundingClientRect() : null;
+        const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+        const y = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
+        spawnHeartBurst(x, y, 20);
+
+        if (dom.yesOrYesOverlay) {
+          dom.yesOrYesOverlay.classList.add('opacity-0');
+          setTimeout(() => {
+            dom.yesOrYesOverlay.classList.add('hidden');
+          }, 380);
+        }
+        renderAll();
+      }
+
+      // Update bouquet flowers on character & buttons
+      function updateBouquetVisuals() {
+        if (dom.bouquetRoses) {
+          dom.bouquetRoses.classList.toggle('hidden', !appState.flowers.roses);
+        }
+        if (dom.bouquetSunflowers) {
+          dom.bouquetSunflowers.classList.toggle('hidden', !appState.flowers.sunflowers);
+        }
+        if (dom.bouquetEucalyptus) {
+          dom.bouquetEucalyptus.classList.toggle('hidden', !appState.flowers.eucalyptus);
+        }
+
+        document.querySelectorAll('.flower-toggle-btn').forEach((btn) => {
+          const key = btn.getAttribute('data-flower-toggle');
+          const active = Boolean(appState.flowers[key]);
+          const labelMap = {
+            roses: '🌹 Roses',
+            sunflowers: '🌻 Sunflowers',
+            eucalyptus: '🌿 Eucalyptus',
+          };
+          btn.textContent = `${labelMap[key]}: ${active ? 'On' : 'Off'}`;
+          if (active) {
+            btn.className = 'flower-toggle-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer bg-terracotta text-white border-terracotta';
+          } else {
+            btn.className = 'flower-toggle-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer bg-white text-espresso border-espresso/20';
+          }
+        });
+      }
+
+      // Update character poses per scene
+      function updateCharacterStageLayout() {
+        const sc = appState.currentScene;
+
+        if (dom.layerScene1) dom.layerScene1.classList.toggle('hidden', sc !== 0);
+        if (dom.layerScene2) dom.layerScene2.classList.toggle('hidden', sc !== 1);
+        if (dom.layerScene3) dom.layerScene3.classList.toggle('hidden', sc !== 2);
+        if (dom.layerScene4) dom.layerScene4.classList.toggle('hidden', sc !== 3);
+
+        if (dom.scene2ControlsOverlay) dom.scene2ControlsOverlay.classList.toggle('hidden', sc !== 1);
+        if (dom.scene3ControlsOverlay) dom.scene3ControlsOverlay.classList.toggle('hidden', sc !== 2);
+        if (dom.scene4KeepsakeSection) dom.scene4KeepsakeSection.classList.toggle('hidden', sc !== 3);
+
+        // Bouquet visible in Scene 2 & Scene 3
+        if (dom.characterBouquet) {
+          dom.characterBouquet.classList.toggle('hidden', sc !== 1 && sc !== 2);
+        }
+
+        // Walking animation active when playing in Scene 1 or Scene 2
+        if (dom.charactersGroup) {
+          const shouldWalk = appState.isPlaying && (sc === 0 || sc === 1);
+          dom.charactersGroup.classList.toggle('walking', shouldWalk);
+        }
+
+        // Character positions per scene
+        if (dom.charBoy && dom.charGirl && dom.holdingHeartIcon) {
+          if (sc === 2) {
+            // Camera studio pose
+            if (appState.studioPoseAlt) {
+              dom.charBoy.setAttribute('transform', 'translate(510, 345)');
+              dom.charGirl.setAttribute('transform', 'translate(615, 348)');
+              dom.holdingHeartIcon.setAttribute('x', '562');
+              dom.holdingHeartIcon.setAttribute('y', '388');
+            } else {
+              dom.charBoy.setAttribute('transform', 'translate(530, 345)');
+              dom.charGirl.setAttribute('transform', 'translate(632, 353)');
+              dom.holdingHeartIcon.setAttribute('x', '580');
+              dom.holdingHeartIcon.setAttribute('y', '400');
+            }
+          } else if (sc === 3) {
+            // Keepsake scene on left/center so Polaroid gallery shines below
+            dom.charBoy.setAttribute('transform', 'translate(450, 345)');
+            dom.charGirl.setAttribute('transform', 'translate(552, 353)');
+            dom.holdingHeartIcon.setAttribute('x', '500');
+            dom.holdingHeartIcon.setAttribute('y', '400');
+          } else {
+            // Default walking together holding hands
+            dom.charBoy.setAttribute('transform', 'translate(545, 345)');
+            dom.charGirl.setAttribute('transform', 'translate(655, 353)');
+            dom.holdingHeartIcon.setAttribute('x', '600');
+            dom.holdingHeartIcon.setAttribute('y', '405');
+          }
+        }
+      }
+
+      // Render Polaroid "Hard Copy" Keepsake Cards
+      function renderPolaroidGallery() {
+        if (!dom.polaroidGalleryGrid) return;
+        const tilts = ['-rotate-1', 'rotate-1', '-rotate-2', 'rotate-2'];
+        dom.polaroidGalleryGrid.innerHTML = '';
+
+        appState.photos.forEach((photo, idx) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `polaroid-card ${tilts[idx % tilts.length]} bg-[#FFFDF9] p-3 pb-4 rounded-2xl border border-espresso/15 shadow-md text-left cursor-pointer flex flex-col`;
+          card.setAttribute('aria-label', `Inspect photo: ${photo.title}`);
+
+          const img = document.createElement('img');
+          img.src = photo.src;
+          img.alt = photo.title;
+          img.className = 'w-full aspect-[4/3] object-cover rounded-xl mb-3 border border-espresso/10';
+          img.onerror = function () {
+            this.src = DEFAULT_PHOTOS[idx % DEFAULT_PHOTOS.length].src;
+          };
+
+          const titleEl = document.createElement('div');
+          titleEl.className = 'font-serif text-lg font-bold text-espresso leading-snug';
+          titleEl.textContent = photo.title;
+
+          const capEl = document.createElement('div');
+          capEl.className = 'text-xs text-espressoSoft mt-0.5 line-clamp-2';
+          capEl.textContent = photo.caption;
+
+          card.appendChild(img);
+          card.appendChild(titleEl);
+          card.appendChild(capEl);
+
+          card.addEventListener('click', () => {
+            openPhotoPreview(photo);
+          });
+
+          dom.polaroidGalleryGrid.appendChild(card);
+        });
+      }
+
+      function openPhotoPreview(photo) {
+        if (!dom.photoPreviewModal) return;
+        dom.previewPhotoImg.src = photo.src;
+        dom.previewPhotoTitle.textContent = photo.title;
+        dom.previewPhotoCaption.textContent = `${photo.caption} — ${appState.himName} & ${appState.herName}`;
+        dom.photoPreviewModal.classList.remove('hidden');
+      }
+
+      function closePhotoPreview() {
+        if (dom.photoPreviewModal) {
+          dom.photoPreviewModal.classList.add('hidden');
+        }
+      }
+
+      // Studio Camera Flash + Instant Polaroid Print
+      function triggerStudioPhoto() {
+        audioFx.playShutter();
+
+        if (dom.cameraFlash) {
+          dom.cameraFlash.classList.remove('flash-active');
+          void dom.cameraFlash.offsetWidth;
+          dom.cameraFlash.classList.add('flash-active');
+        }
+
+        const firstPhoto = appState.photos[0] || DEFAULT_PHOTOS[0];
+        const poseLabel = appState.studioPoseAlt ? 'Close Pose' : 'Hand-in-Hand Pose';
+        appState.latestStudioShot = {
+          src: firstPhoto.src,
+          caption: `${appState.himName} & ${appState.herName} • ${poseLabel}`,
+        };
+
+        if (dom.studioPrintImg && dom.studioPrintCaption && dom.studioInstantPrint) {
+          dom.studioPrintImg.src = appState.latestStudioShot.src;
+          dom.studioPrintCaption.textContent = appState.latestStudioShot.caption;
+          dom.studioInstantPrint.classList.remove('hidden');
+          dom.studioInstantPrint.classList.remove('print-slide-in');
+          void dom.studioInstantPrint.offsetWidth;
+          dom.studioInstantPrint.classList.add('print-slide-in');
+        }
+
+        spawnHeartBurst(window.innerWidth * 0.6, window.innerHeight * 0.45, 10);
+      }
+
+      // Personalize Modal Logic
+      function renderModalPhotoSlots() {
+        if (!dom.modalPhotoSlots) return;
+        dom.modalPhotoSlots.innerHTML = '';
+
+        appState.photos.forEach((photo, idx) => {
+          const box = document.createElement('div');
+          box.className = 'bg-white rounded-xl p-2 border border-espresso/15 flex flex-col items-center text-center';
+
+          const thumb = document.createElement('img');
+          thumb.src = photo.src;
+          thumb.alt = photo.title;
+          thumb.className = 'w-full aspect-[4/3] object-cover rounded-lg mb-1.5';
+
+          const label = document.createElement('span');
+          label.className = 'text-[11px] font-semibold text-espresso truncate w-full';
+          label.textContent = photo.isCustom ? `Photo ${idx + 1} (Uploaded)` : `Photo ${idx + 1} (Keepsake)`;
+
+          box.appendChild(thumb);
+          box.appendChild(label);
+          dom.modalPhotoSlots.appendChild(box);
+        });
+      }
+
+      function openPersonalizeModal() {
+        if (!dom.personalizeModal) return;
+        dom.inputHimName.value = appState.himName;
+        dom.inputHerName.value = appState.herName;
+        dom.inputRomanticNote.value = appState.romanticNote;
+        dom.shareUrlOutput.value = buildShareUrl();
+        dom.copyStatusText.textContent = '';
+        renderModalPhotoSlots();
+        dom.personalizeModal.classList.remove('hidden');
+      }
+
+      function closePersonalizeModal() {
+        if (dom.personalizeModal) {
+          dom.personalizeModal.classList.add('hidden');
+        }
+      }
+
+      function handlePhotoFilesSelected(event) {
+        const files = Array.from((event.target && event.target.files) || []);
+        if (!files.length) return;
+
+        const toProcess = files.slice(0, 4);
+        toProcess.forEach((file, idx) => {
+          if (!file.type || !file.type.startsWith('image/')) return;
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            const dataUrl = e.target && e.target.result;
+            if (typeof dataUrl === 'string') {
+              const targetSlot = appState.photos[idx] || appState.photos[0];
+              targetSlot.src = dataUrl;
+              targetSlot.title = file.name.replace(/\.[^/.]+$/, '') || `Our Memory ${idx + 1}`;
+              targetSlot.caption = `Captured by ${appState.himName} & ${appState.herName}`;
+              targetSlot.isCustom = true;
+              renderModalPhotoSlots();
+              renderPolaroidGallery();
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function savePersonalization() {
+        const himVal = (dom.inputHimName.value || '').trim();
+        const herVal = (dom.inputHerName.value || '').trim();
+        const noteVal = (dom.inputRomanticNote.value || '').trim();
+
+        appState.himName = himVal || 'Me';
+        appState.herName = herVal || 'My Love';
+        appState.romanticNote = noteVal || 'Every street corner in Rome felt brighter holding your hand.';
+
+        // Sync URL hash safely with to/from/note parameters (never large image data)
+        try {
+          const params = new URLSearchParams();
+          params.set('to', appState.herName);
+          params.set('from', appState.himName);
+          params.set('note', appState.romanticNote);
+          window.history.replaceState(null, '', `#${params.toString()}`);
+        } catch (err) {
+          // Ignore history errors in restricted frames
+        }
+
+        refreshShareUrlBox();
+        closePersonalizeModal();
+        renderAll();
+      }
+
+      function resetPersonalization() {
+        appState.himName = 'Me';
+        appState.herName = 'My Love';
+        appState.romanticNote = 'Every street corner in Rome felt brighter holding your hand.';
+        appState.photos = DEFAULT_PHOTOS.map((p) => ({ ...p }));
+        dom.inputHimName.value = appState.himName;
+        dom.inputHerName.value = appState.herName;
+        dom.inputRomanticNote.value = appState.romanticNote;
+        dom.shareUrlOutput.value = buildShareUrl();
+        renderModalPhotoSlots();
+        renderAll();
+      }
+
+      // Render all text & controls
+      function renderAll() {
+        const scMeta = SCENES[appState.currentScene] || SCENES[0];
+
+        if (dom.inviteHimName) dom.inviteHimName.textContent = appState.himName;
+        if (dom.inviteHerName) dom.inviteHerName.textContent = appState.herName;
+        if (dom.mainCoupleTitle) {
+          dom.mainCoupleTitle.textContent = `${appState.himName} & ${appState.herName} • A Roman Afternoon`;
+        }
+        if (dom.sceneStepLabel) {
+          dom.sceneStepLabel.textContent = `Scene ${appState.currentScene + 1} of ${SCENES.length}`;
+        }
+        if (dom.sceneTitle) dom.sceneTitle.textContent = scMeta.title;
+        // Personalize & Share modal open/close/save/reset/upload
+        if (dom.btnHeaderShareLink) {
+          dom.btnHeaderShareLink.addEventListener('click', () => {
+            audioFx.playPop();
+            openPersonalizeModal(true);
+          });
+        }
+        if (dom.btnOpenPersonalize) {
+          dom.btnOpenPersonalize.addEventListener('click', () => openPersonalizeModal(false));
+        }
+        if (dom.btnQuickUploadFromScene4) {
+          dom.btnQuickUploadFromScene4.addEventListener('click', () => openPersonalizeModal(false));
+        }
+        if (dom.btnClosePersonalize) {
+          dom.btnClosePersonalize.addEventListener('click', closePersonalizeModal);
+        }
+        if (dom.btnSavePersonalize) {
+          dom.btnSavePersonalize.addEventListener('click', savePersonalization);
+        }
+        if (dom.btnResetPersonalize) {
+          dom.btnResetPersonalize.addEventListener('click', resetPersonalization);
+        }
+        if (dom.filePhotoUpload) {
+          dom.filePhotoUpload.addEventListener('change', handlePhotoFilesSelected);
+        }
+
+        // Keep share URL preview updated live while typing names or note
+        ['inputHimName', 'inputHerName', 'inputRomanticNote'].forEach((id) => {
+          if (dom[id]) {
+            dom[id].addEventListener('input', () => {
+              if (dom.copyStatusText) dom.copyStatusText.textContent = '';
+              refreshShareUrlBox();
+            });
+          }
+        });
+
+        if (dom.btnWebShare) {
+          dom.btnWebShare.addEventListener('click', async () => {
+            const shareUrl = buildShareUrl();
+            try {
+              await navigator.share({
+                title: `${appState.himName} & ${appState.herName} • A Roman Afternoon`,
+                text: `Hey ${appState.herName}, accept our Roman date with me?`,
+                url: shareUrl,
+              });
+              if (dom.copyStatusText) dom.copyStatusText.textContent = 'Shared!';
+            } catch (err) {
+              // User cancelled or share not permitted; fallback handled silently
+            }
+          });
+        }
+
+        if (dom.btnCopyShareUrl) {
+          dom.btnCopyShareUrl.addEventListener('click', async () => {
+            const urlText = buildShareUrl();
+            if (dom.shareUrlOutput) {
+              dom.shareUrlOutput.value = urlText;
+              dom.shareUrlOutput.focus();
+              dom.shareUrlOutput.select();
+            }
+
+            let copied = false;
+            try {
+              if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                await navigator.clipboard.writeText(urlText);
+                copied = true;
+              }
+            } catch (err) {
+              copied = false;
+            }
+
+            if (!copied) {
+              try {
+                copied = Boolean(document.execCommand('copy'));
+              } catch (err) {
+                copied = false;
+              }
+            }
+
+            if (dom.copyStatusText) {
+              dom.copyStatusText.textContent = copied
+                ? 'Copied!'
+                : 'Link selected — press Ctrl/Cmd + C to copy.';
+            }
+          });
+        }
+
+        // Scene 2 bouquet toggles
+        document.querySelectorAll('.flower-toggle-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-flower-toggle');
+            if (key && Object.prototype.hasOwnProperty.call(appState.flowers, key)) {
+              appState.flowers[key] = !appState.flowers[key];
+              audioFx.playPop();
+              updateBouquetVisuals();
+            }
+          });
+        });
+
+        // Scene 3 studio pose & shutter
+        if (dom.btnTogglePose) {
+          dom.btnTogglePose.addEventListener('click', () => {
+            appState.studioPoseAlt = !appState.studioPoseAlt;
+            audioFx.playPop();
+            renderAll();
+          });
+        }
+        if (dom.btnTakeStudioPhoto) {
+          dom.btnTakeStudioPhoto.addEventListener('click', triggerStudioPhoto);
+        }
+
+        // Personalize modal open/close/save/reset/upload
+        if (dom.btnOpenPersonalize) {
+          dom.btnOpenPersonalize.addEventListener('click', openPersonalizeModal);
+        }
+        if (dom.btnQuickUploadFromScene4) {
+          dom.btnQuickUploadFromScene4.addEventListener('click', openPersonalizeModal);
+        }
+        if (dom.btnClosePersonalize) {
+          dom.btnClosePersonalize.addEventListener('click', closePersonalizeModal);
+        }
+        if (dom.btnSavePersonalize) {
+          dom.btnSavePersonalize.addEventListener('click', savePersonalization);
+        }
+        if (dom.btnResetPersonalize) {
+          dom.btnResetPersonalize.addEventListener('click', resetPersonalization);
+        }
+        if (dom.filePhotoUpload) {
+          dom.filePhotoUpload.addEventListener('change', handlePhotoFilesSelected);
+        }
+
+        if (dom.btnCopyShareUrl) {
+          dom.btnCopyShareUrl.addEventListener('click', () => {
+            const urlText = buildShareUrl();
+            dom.shareUrlOutput.value = urlText;
+            try {
+              dom.shareUrlOutput.select();
+              document.execCommand('copy');
+              dom.copyStatusText.textContent = 'Copied shareable link!';
+            } catch (err) {
+              dom.copyStatusText.textContent = 'Select and copy the link above.';
+            }
+          });
+        }
+
+        // Photo preview modal close
+        if (dom.btnClosePhotoPreview) {
+          dom.btnClosePhotoPreview.addEventListener('click', closePhotoPreview);
+        }
+        if (dom.photoPreviewModal) {
+          dom.photoPreviewModal.addEventListener('click', (e) => {
+            if (e.target === dom.photoPreviewModal) closePhotoPreview();
+          });
+        }
+
+        // Auto-advance timer when playing after date is accepted
+        setInterval(() => {
+          if (appState.accepted && appState.isPlaying) {
+            goToScene(appState.currentScene + 1);
+          }
+        }, 7500);
+      }
+
+      // Initialize once DOM is ready
+      document.addEventListener('DOMContentLoaded', () => {
+        cacheDom();
+        loadParamsFromUrl();
+        bindEvents();
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
